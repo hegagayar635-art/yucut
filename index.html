@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>羽剪 yucut · 轻一点，剪得好</title>
+  <meta name="description" content="羽剪 yucut：轻量、简单的本地 AI 视频剪辑工具。多轨剪辑、本地字幕、封面画布、视频与音频导出。">
+  <meta name="theme-color" content="#070b0c">
+  <link rel="icon" type="image/png" href="assets/yucut-icon-1024.png">
+  <style>
+    :root {
+      --bg: #070b0c;
+      --panel: #0a1113;
+      --panel-2: #0c1517;
+      --line: rgba(255, 255, 255, 0.075);
+      --line-2: rgba(255, 255, 255, 0.12);
+      --text: #f1f4f4;
+      --muted: #7f8b8d;
+      --dim: #596365;
+      --accent: #39efd1;
+      --accent-2: #14bba3;
+      --ink: #071110;
+      --max: 1120px;
+      --font: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    ::selection { background: rgba(57, 239, 209, 0.28); }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    .container { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
+    .icon {
+      width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .eyebrow {
+      font-size: 10px; line-height: 1; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--accent);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 44px; padding: 0 19px; border-radius: 12px;
+      border: 1px solid transparent; font-size: 12px; font-weight: 650;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease, color .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent); color: var(--ink);
+      box-shadow: 0 10px 34px rgba(57, 239, 209, .18);
+    }
+    .btn-primary:hover { background: #64f6dd; }
+    .btn-ghost { border-color: var(--line-2); color: #c8d0d1; background: rgba(255,255,255,.02); }
+    .btn-ghost:hover { border-color: rgba(57,239,209,.35); color: #fff; }
+
+    /* Header */
+    .site-header {
+      position: fixed; inset: 0 0 auto; z-index: 50; height: 64px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 11, 12, .82);
+      -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    }
+    .site-header .container { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark { height: 31px; width: auto; object-fit: contain; filter: drop-shadow(0 3px 10px rgba(57,239,209,.16)); }
+    .brand-word { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+    .brand-word strong { font-size: 16px; letter-spacing: -.03em; font-weight: 700; }
+    .brand-word small { font-size: 9px; letter-spacing: .18em; color: var(--accent); font-weight: 600; }
+    .nav { display: flex; align-items: center; gap: 27px; font-size: 11px; color: var(--muted); }
+    .nav a { transition: color .2s ease; }
+    .nav a:hover { color: #fff; }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .version-pill {
+      display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px;
+      border: 1px solid rgba(57,239,209,.18); border-radius: 999px;
+      background: rgba(57,239,209,.055); color: rgba(57,239,209,.82);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 8px; letter-spacing: .02em; white-space: nowrap;
+    }
+    .header-cta { min-height: 36px; padding: 0 14px; border-radius: 9px; font-size: 11px; }
+
+    /* Hero */
+    .hero { position: relative; padding: 146px 0 96px; overflow: hidden; }
+    .hero::before {
+      content: ""; pointer-events: none; position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 78% 12%, rgba(57,239,209,.16), transparent 43%),
+        radial-gradient(ellipse at 15% 35%, rgba(91,140,255,.08), transparent 36%);
+    }
+    .hero::after {
+      content: ""; pointer-events: none; position: absolute; inset: 0; opacity: .08;
+      background-image:
+        linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px);
+      background-size: 56px 56px;
+      -webkit-mask-image: linear-gradient(to bottom, #000, transparent 82%);
+      mask-image: linear-gradient(to bottom, #000, transparent 82%);
+    }
+    .hero .container { position: relative; display: grid; grid-template-columns: 1.03fr .97fr; gap: 48px; align-items: center; }
+    .hero-copy { min-width: 0; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px;
+      padding: 7px 12px; border: 1px solid rgba(57,239,209,.2); border-radius: 999px;
+      color: var(--accent); background: rgba(57,239,209,.055); font-size: 10px;
+    }
+    .kicker::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    h1 { margin: 0; font-size: clamp(48px, 6.2vw, 76px); line-height: 1.03; letter-spacing: -.065em; font-weight: 760; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .hero-lead { max-width: 430px; margin: 24px 0 0; color: var(--muted); font-size: 14px; line-height: 1.9; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+    .trust { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 28px; color: var(--dim); font-size: 10px; }
+    .trust span { display: inline-flex; align-items: center; gap: 6px; }
+    .trust .icon { width: 12px; height: 12px; color: var(--accent); }
+
+    /* Product mockup */
+    .hero-visual { position: relative; min-width: 0; }
+    .hero-visual::before {
+      content: ""; position: absolute; inset: -30px; border-radius: 44px;
+      background: rgba(57,239,209,.09); filter: blur(44px);
+    }
+    .mockup {
+      position: relative; overflow: hidden; border: 1px solid var(--line-2);
+      border-radius: 24px; background: #0b1114;
+      box-shadow: 0 36px 90px rgba(0,0,0,.56);
+    }
+    .mock-top { height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--line); }
+    .dots { display: flex; gap: 5px; }
+    .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.22); }
+    .dots i:first-child { background: rgba(248,113,113,.72); }
+    .dots i:nth-child(2) { background: rgba(253,224,71,.65); }
+    .dots i:last-child { background: rgba(110,231,183,.65); }
+    .mock-title { display: flex; align-items: center; gap: 6px; color: #6e7b7c; font-size: 8px; }
+    .mock-title img { height: 12px; width: auto; opacity: .9; }
+    .mock-badge { padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 3px; color: #7f8b8d; font-size: 7px; }
+    .mock-preview { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b1b1d; }
+    .mock-preview::before {
+      content: ""; position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 22% 28%, rgba(57,239,209,.34), transparent 40%),
+        radial-gradient(ellipse at 82% 18%, rgba(244,114,182,.19), transparent 35%),
+        linear-gradient(135deg, #101d1f 0%, #0a1416 55%, #11141a 100%);
+    }
+    .mock-grid { position: absolute; inset: 0; opacity: .16; background-image: linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px); background-size: 34px 34px; }
+    .local-chip {
+      position: absolute; left: 18px; top: 16px; display: flex; align-items: center; gap: 6px;
+      padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(57,239,209,.25);
+      background: rgba(0,0,0,.25); color: var(--accent); font-size: 8px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    }
+    .mock-copy { position: absolute; left: 21px; bottom: 23px; max-width: 74%; }
+    .mock-copy .bar { width: 30px; height: 2px; background: var(--accent); margin-bottom: 9px; }
+    .mock-copy strong { display: block; font-size: clamp(22px, 3vw, 30px); line-height: 1.13; letter-spacing: -.045em; color: #fff; }
+    .mock-copy small { display: block; margin-top: 7px; color: #829091; font-size: 8px; letter-spacing: .05em; }
+    .play {
+      position: absolute; right: 19px; bottom: 21px; width: 37px; height: 37px;
+      display: grid; place-items: center; border: 1px solid rgba(255,255,255,.18);
+      border-radius: 50%; color: #fff; background: rgba(255,255,255,.1); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .subtitle-line {
+      position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+      padding: 4px 8px; border-radius: 3px; background: rgba(0,0,0,.62);
+      color: rgba(255,255,255,.78); font-size: 7px; white-space: nowrap; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    }
+    .mock-bottom { padding: 8px 11px 11px; border-top: 1px solid var(--line); background: #090d10; }
+    .time-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; color: #566365; font-size: 7px; }
+    .time-row b { display: flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; }
+    .time-row b::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+    .track { position: relative; display: flex; gap: 4px; margin-bottom: 4px; }
+    .clip { height: 17px; border-radius: 3px; border: 1px solid rgba(255,255,255,.08); }
+    .clip.c1 { width: 40%; background: rgba(57,239,209,.34); border-color: rgba(57,239,209,.6); }
+    .clip.c2 { width: 22%; background: rgba(56,189,248,.18); border-color: rgba(56,189,248,.4); }
+    .clip.c3 { flex: 1; background: rgba(217,70,239,.14); border-color: rgba(217,70,239,.25); }
+    .clip.t1 { width: 32%; background: rgba(148,163,184,.18); border-color: rgba(148,163,184,.28); }
+    .clip.t2 { width: 26%; background: rgba(148,163,184,.14); border-color: rgba(148,163,184,.2); }
+    .clip.t3 { width: 22%; background: rgba(148,163,184,.12); border-color: rgba(148,163,184,.18); }
+    .transition-dot {
+      position: absolute; left: 38%; top: 50%; width: 13px; height: 13px; transform: translate(-50%, -50%);
+      display: grid; place-items: center; border: 1px solid var(--accent); border-radius: 50%;
+      background: #0d1517; color: var(--accent);
+    }
+    .transition-dot .icon { width: 7px; height: 7px; }
+    .wave { display: flex; align-items: center; gap: 2px; height: 17px; padding: 0 4px; border: 1px solid rgba(52,211,153,.18); border-radius: 3px; background: rgba(16,185,129,.08); }
+    .wave i { flex: 1; min-width: 1px; border-radius: 2px; background: rgba(110,231,183,.4); }
+    .playhead { position: absolute; top: 0; bottom: 0; left: 46%; width: 1px; background: rgba(57,239,209,.8); }
+    .float-card {
+      position: absolute; display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+      border: 1px solid var(--line-2); border-radius: 10px; background: rgba(13,20,22,.95);
+      box-shadow: 0 14px 34px rgba(0,0,0,.35); color: #b7c1c2; font-size: 9px;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: float 5s ease-in-out infinite;
+    }
+    .float-card .icon { width: 12px; height: 12px; color: var(--accent); }
+    .float-a { left: -12px; bottom: -16px; }
+    .float-b { right: -12px; top: 42px; animation-delay: -2.2s; }
+    .float-b .value { color: var(--accent); font-size: 8px; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+    /* Sections */
+    section { position: relative; }
+    .section { padding: 92px 0; border-top: 1px solid var(--line); }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 44px; }
+    .section-head h2 { margin: 9px 0 0; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -.05em; font-weight: 680; line-height: 1.15; }
+    .section-note { max-width: 250px; color: var(--dim); font-size: 10px; line-height: 1.8; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .feature {
+      padding: 20px; border: 1px solid var(--line); border-radius: 18px;
+      background: rgba(255,255,255,.022); transition: transform .25s ease, border-color .25s ease, background .25s ease;
+    }
+    .feature:hover { transform: translateY(-4px); border-color: rgba(57,239,209,.24); background: rgba(57,239,209,.032); }
+    .feature-icon {
+      width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 19px;
+      border: 1px solid rgba(57,239,209,.15); border-radius: 11px; background: rgba(57,239,209,.09); color: var(--accent);
+    }
+    .feature h3 { margin: 0; font-size: 13px; font-weight: 650; }
+    .feature p { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.8; }
+    .feature small { display: block; margin-top: 15px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--dim); font-size: 9px; transition: color .25s ease; }
+    .feature:hover small { color: rgba(57,239,209,.8); }
+
+    .specs {
+      margin-top: 16px; padding: 23px; border: 1px solid var(--line); border-radius: 18px;
+      background: rgba(255,255,255,.018);
+    }
+    .specs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .specs-head h3 { margin: 8px 0 0; font-size: 20px; line-height: 1.2; letter-spacing: -.035em; font-weight: 650; }
+    .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 28px; }
+    .spec-group h4 { margin: 0 0 10px; color: #c5cece; font-size: 10px; font-weight: 600; }
+    .spec-group ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .spec-group li { position: relative; padding-left: 14px; color: #6f7c7d; font-size: 9px; line-height: 1.55; }
+    .spec-group li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--accent); font-size: 8px; }
+
+    .changelog-list { display: grid; gap: 10px; }
+    .change-card {
+      display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 20px;
+      padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px;
+      background: rgba(255,255,255,.022);
+    }
+    .change-card.is-latest { border-color: rgba(57,239,209,.26); background: rgba(57,239,209,.035); }
+    .change-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+    .change-version {
+      color: #fff; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 14px; font-weight: 650; letter-spacing: -.03em;
+    }
+    .change-date { color: var(--dim); font-size: 8px; letter-spacing: .08em; }
+    .change-tag {
+      display: inline-flex; padding: 2px 7px; border: 1px solid rgba(57,239,209,.25);
+      border-radius: 999px; background: rgba(57,239,209,.1); color: var(--accent);
+      font-size: 8px; letter-spacing: .04em;
+    }
+    .change-body h3 { margin: 0; color: #dfe7e7; font-size: 13px; font-weight: 600; }
+    .change-body ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .change-body li { position: relative; padding-left: 13px; color: var(--muted); font-size: 10px; line-height: 1.75; }
+    .change-body li::before {
+      content: ""; position: absolute; left: 0; top: 8px; width: 4px; height: 4px;
+      border-radius: 50%; background: rgba(57,239,209,.6);
+    }
+    .req-note {
+      margin-top: 12px; padding: 15px 17px; border: 1px dashed var(--line-2);
+      border-radius: 14px; background: rgba(255,255,255,.018);
+      color: var(--dim); font-size: 9px; line-height: 1.85;
+    }
+    .req-note b { color: #c9d4d4; font-weight: 600; }
+    @media (max-width: 700px) {
+      .change-card { grid-template-columns: 1fr; gap: 12px; }
+    }
+
+    .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--line); gap: 1px; }
+    .step { position: relative; min-height: 190px; padding: 24px; background: #090f10; }
+    .step-num { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: rgba(57,239,209,.62); font-size: 10px; }
+    .step h3 { margin: 42px 0 0; font-size: 20px; letter-spacing: -.03em; font-weight: 650; }
+    .step p { max-width: 210px; margin: 8px 0 0; color: var(--dim); font-size: 10px; line-height: 1.8; }
+    .step-arrow { position: absolute; right: 18px; top: 50%; color: #394245; }
+
+    .ai-panel {
+      position: relative; overflow: hidden; padding: 42px; border: 1px solid rgba(57,239,209,.16);
+      border-radius: 26px; background: #0a1414;
+    }
+    .ai-panel::after { content: ""; position: absolute; right: -90px; top: -120px; width: 320px; height: 320px; border-radius: 50%; background: rgba(57,239,209,.09); filter: blur(60px); }
+    .ai-layout { position: relative; display: grid; grid-template-columns: .9fr 1.1fr; gap: 44px; align-items: center; }
+    .ai-title { margin: 10px 0 0; font-size: clamp(27px, 3.2vw, 38px); letter-spacing: -.05em; line-height: 1.18; font-weight: 680; }
+    .ai-copy { max-width: 350px; margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.9; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+    .chip { padding: 5px 9px; border: 1px solid rgba(57,239,209,.15); border-radius: 999px; background: rgba(57,239,209,.055); color: rgba(57,239,209,.8); font-size: 8px; }
+    .subtitle-card { padding: 15px; border: 1px solid var(--line); border-radius: 17px; background: rgba(0,0,0,.2); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; font-size: 9px; color: #a3adad; }
+    .card-head .status { display: flex; align-items: center; gap: 5px; color: #87e9d6; font-size: 8px; }
+    .card-head .status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #6ee7b7; }
+    .wave-big { height: 63px; display: flex; align-items: center; gap: 3px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #071010; }
+    .wave-big i { flex: 1; border-radius: 2px; background: rgba(57,239,209,.42); }
+    .caption-demo { margin-top: 10px; padding: 9px 11px; border: 1px solid rgba(57,239,209,.15); border-radius: 8px; background: rgba(57,239,209,.05); color: #b6c3c2; font-size: 9px; }
+    .caption-time { margin-top: 7px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--dim); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 8px; }
+
+    .desktop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .desktop-title { margin: 10px 0 0; font-size: clamp(27px, 3.2vw, 38px); letter-spacing: -.05em; line-height: 1.17; font-weight: 680; }
+    .desktop-copy { max-width: 360px; margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.9; }
+    .checks { display: grid; gap: 12px; margin-top: 22px; }
+    .check { display: flex; align-items: center; gap: 9px; color: #a0acac; font-size: 10px; }
+    .check span { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.04); color: var(--accent); }
+    .download-row { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; margin-top: 27px; }
+    .download-note { color: var(--dim); font-size: 8px; }
+    .desktop-visual { padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,255,255,.024); }
+    .mini-window { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #080d0f; }
+    .mini-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 11px; border-bottom: 1px solid var(--line); color: #8c999a; font-size: 9px; }
+    .mini-brand { display: flex; align-items: center; gap: 7px; }
+    .mini-brand img { width: 12px; height: auto; }
+    .mini-preview { position: relative; aspect-ratio: 16/9; margin-top: 13px; padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: linear-gradient(135deg,#0b1a1c,#0b1015); overflow: hidden; }
+    .mini-preview::after { content: ""; position: absolute; right: -25px; top: -30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(57,239,209,.09); filter: blur(28px); }
+    .mini-preview .bar { width: 23px; height: 2px; margin-bottom: 8px; background: var(--accent); }
+    .mini-preview strong { position: relative; display: block; color: #fff; font-size: 17px; letter-spacing: -.04em; }
+    .mini-preview small { display: block; margin-top: 6px; color: #627072; font-size: 8px; }
+    .mini-tracks { margin-top: 10px; }
+    .mini-tracks .track { margin-bottom: 4px; }
+    .mini-tracks .clip { height: 13px; }
+
+    .final-cta { padding: 0 0 92px; }
+    .final-box { position: relative; overflow: hidden; padding: 58px 24px; border: 1px solid var(--line); border-radius: 26px; background: #0a1112; text-align: center; }
+    .final-box::before { content: ""; position: absolute; left: 50%; top: -190px; width: 500px; height: 350px; transform: translateX(-50%); border-radius: 50%; background: rgba(57,239,209,.09); filter: blur(70px); }
+    .final-box > * { position: relative; }
+    .final-box h2 { margin: 10px 0 0; font-size: clamp(32px, 4.2vw, 52px); letter-spacing: -.06em; line-height: 1.1; font-weight: 700; }
+    .final-box p { max-width: 320px; margin: 14px auto 0; color: var(--muted); font-size: 10px; line-height: 1.8; }
+    .final-box .btn { margin-top: 25px; }
+
+    .site-footer { border-top: 1px solid var(--line); padding: 27px 0; }
+    .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--dim); font-size: 9px; }
+    .footer-brand { display: flex; align-items: center; gap: 10px; }
+    .footer-brand img { height: 22px; width: auto; }
+    .footer-brand b { color: #aab5b5; font-size: 11px; font-weight: 500; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 17px; }
+    .footer-links a:hover { color: #d9e1e1; }
+
+    @media (max-width: 900px) {
+      .nav { display: none; }
+      .hero { padding-top: 122px; padding-bottom: 72px; }
+      .hero .container { grid-template-columns: 1fr; gap: 46px; }
+      .hero-copy { max-width: 620px; }
+      .hero-visual { width: min(100%, 580px); margin: 0 auto; }
+      .features { grid-template-columns: 1fr 1fr; }
+      .spec-grid { grid-template-columns: 1fr 1fr; }
+      .ai-layout, .desktop-grid { grid-template-columns: 1fr; gap: 34px; }
+      .ai-panel { padding: 30px 24px; }
+      .section { padding: 72px 0; }
+      .section-head { display: block; }
+      .section-note { margin-top: 14px; max-width: 340px; }
+    }
+    @media (max-width: 620px) {
+      .container { width: min(var(--max), calc(100% - 32px)); }
+      .site-header { height: 60px; }
+      .brand-mark { height: 27px; }
+      .brand-word strong { font-size: 15px; }
+      .header-cta { padding: 0 10px; font-size: 10px; }
+      .hero { padding-top: 103px; }
+      h1 { font-size: 48px; }
+      .hero-lead { font-size: 12px; line-height: 1.85; }
+      .hero-actions .btn { flex: 1; min-width: 140px; }
+      .trust { gap: 9px 14px; }
+      .features { grid-template-columns: 1fr; }
+      .specs { padding: 18px; }
+      .spec-grid { grid-template-columns: 1fr; gap: 17px; }
+      .brand-group { gap: 6px; }
+      .version-pill { display: none; }
+      .brand-mark { height: 25px; }
+      .feature { padding: 18px; }
+      .step-grid { grid-template-columns: 1fr; }
+      .step { min-height: 148px; }
+      .step h3 { margin-top: 26px; }
+      .step-arrow { display: none; }
+      .section { padding: 60px 0; }
+      .section-head { margin-bottom: 30px; }
+      .feature p, .ai-copy, .desktop-copy { font-size: 10px; }
+      .float-a { left: -4px; bottom: -12px; }
+      .float-b { right: -4px; top: 28px; }
+      .mock-copy { left: 15px; bottom: 18px; }
+      .mock-copy strong { font-size: 23px; }
+      .local-chip { left: 13px; top: 12px; }
+      .play { right: 13px; bottom: 15px; width: 32px; height: 32px; }
+      .float-card { padding: 7px 8px; font-size: 8px; }
+      .float-b { display: none; }
+      .final-box { padding: 46px 18px; }
+      .footer-row { display: block; }
+      .footer-links { margin-top: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .float-card { animation: none; }
+      .btn, .feature { transition: none; }
+    }
+  /* Readability pass: lift the smallest text without flattening hierarchy */
+    :root { --muted: #9aa6a7; --dim: #738082; }
+    .eyebrow { font-size: 11px; }
+    .btn { font-size: 13px; }
+    .brand-word small { font-size: 10px; }
+    .nav { font-size: 13px; }
+    .version-pill { font-size: 10px; }
+    .header-cta { font-size: 12px; }
+    .kicker { font-size: 12px; }
+    .hero-lead { max-width: 460px; font-size: 16px; }
+    .trust { font-size: 12px; }
+    .mock-title { font-size: 9.5px; color: #859293; }
+    .mock-badge { font-size: 8.5px; color: #8c999a; }
+    .local-chip { font-size: 9.5px; }
+    .mock-copy small { font-size: 9.5px; color: #96a3a4; }
+    .subtitle-line { font-size: 8.5px; }
+    .time-row { font-size: 8.5px; color: #748182; }
+    .float-card { font-size: 10.5px; color: #c4cecf; }
+    .float-b .value { font-size: 9.5px; }
+    .section-note { max-width: 300px; font-size: 12px; }
+    .feature h3 { font-size: 15px; }
+    .feature p { font-size: 12px; }
+    .feature small { font-size: 10.5px; }
+    .specs-head h3 { font-size: 22px; }
+    .spec-group h4 { font-size: 12px; color: #d0d8d8; }
+    .spec-group li { padding-left: 16px; font-size: 11px; line-height: 1.65; color: #849192; }
+    .spec-group li::before { font-size: 9px; }
+    .step-num { font-size: 11.5px; color: rgba(57,239,209,.72); }
+    .step h3 { font-size: 22px; }
+    .step p { max-width: 300px; font-size: 12.5px; line-height: 1.85; }
+    .ai-copy { max-width: 370px; font-size: 13px; }
+    .chip { padding: 5px 10px; font-size: 10px; color: rgba(57,239,209,.82); }
+    .card-head { font-size: 10.5px; color: #b2bcbc; }
+    .card-head .status { font-size: 9.5px; }
+    .caption-demo { padding: 10px 12px; font-size: 11px; color: #c3cecd; }
+    .caption-time { font-size: 9.5px; }
+    .desktop-copy { max-width: 380px; font-size: 13px; }
+    .check { font-size: 12px; color: #b0bcbc; }
+    .download-note { font-size: 10px; }
+    .mini-top { font-size: 10.5px; color: #99a6a7; }
+    .mini-preview small { font-size: 9.5px; color: #7d8a8b; }
+    .final-box p { max-width: 360px; font-size: 12.5px; }
+    .footer-row { font-size: 10.5px; }
+    .footer-brand b { font-size: 12px; color: #b8c2c2; }
+    @media (max-width: 620px) {
+      .hero-lead { font-size: 14px; }
+      .feature p, .ai-copy, .desktop-copy { font-size: 12px; }
+      .float-card { font-size: 9.5px; }
+      .header-cta { font-size: 11px; }
+      .version-pill { font-size: 9px; }
+      .step p { max-width: none; }
+    }
+
+    /* Interaction layer */
+    html { scroll-padding-top: 82px; }
+    .scroll-progress {
+      position: fixed; z-index: 60; left: 0; right: 0; top: 64px; height: 2px;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      transform: scaleX(0); transform-origin: 0 50%; pointer-events: none;
+      opacity: .9;
+    }
+    .site-header { transition: background .25s ease, box-shadow .25s ease; }
+    .site-header.is-scrolled {
+      background: rgba(7, 11, 12, .94);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, .25);
+    }
+    .nav a { position: relative; }
+    .nav a::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 1px;
+      background: var(--accent); transform: scaleX(0); transform-origin: 0 50%;
+      transition: transform .2s ease;
+    }
+    .nav a.active { color: #dffbf4; }
+    .nav a.active::after { transform: scaleX(1); }
+
+    .menu-btn {
+      display: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line);
+      border-radius: 9px; background: rgba(255,255,255,.025); color: #c6d0d0;
+      place-items: center; cursor: pointer;
+    }
+    .menu-btn span {
+      display: block; width: 14px; height: 1px; margin: 2.5px auto;
+      background: currentColor; transition: transform .2s ease, opacity .2s ease;
+    }
+    .menu-btn[aria-expanded="true"] span:first-child { transform: translateY(3.5px) rotate(45deg); }
+    .menu-btn[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+    .menu-btn[aria-expanded="true"] span:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+    .mobile-nav {
+      display: none; position: fixed; z-index: 48; left: 0; right: 0; top: 64px;
+      padding: 12px 20px 17px; border-bottom: 1px solid var(--line);
+      background: rgba(7,11,12,.97); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+      transform: translateY(-8px); opacity: 0; visibility: hidden; pointer-events: none;
+      transition: transform .22s ease, opacity .22s ease, visibility .22s;
+    }
+    .mobile-nav.open { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
+    .mobile-nav a {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 2px; border-bottom: 1px solid var(--line); color: #b9c3c3; font-size: 13px;
+    }
+    .mobile-nav a:last-child { margin-top: 12px; border: 0; border-radius: 9px; padding: 12px 13px; background: var(--accent); color: var(--ink); font-weight: 650; }
+    .mobile-nav a.active { color: var(--accent); }
+
+    .hero-copy { animation: hero-in .7s cubic-bezier(.22,1,.36,1) both; }
+    .hero-visual { animation: hero-in .8s .08s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes hero-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    .mockup {
+      transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform .35s ease;
+      will-change: transform;
+    }
+    .play { padding: 0; cursor: pointer; font: inherit; }
+    .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .play .icon-pause { display: none; }
+    .mockup.playing .play .icon-play { display: none; }
+    .mockup.playing .play .icon-pause { display: block; }
+    .mockup.playing .clip { filter: brightness(1.12); }
+    .mockup.playing .playhead { animation: scan-line 3.8s linear infinite; }
+    @keyframes scan-line { from { left: 4%; } to { left: 96%; } }
+
+    .reveal {
+      opacity: 0; transform: translateY(16px);
+      transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1);
+      transition-delay: var(--delay, 0ms);
+    }
+    .reveal.in-view { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .menu-btn { display: grid; }
+      .mobile-nav { display: block; }
+      .site-header .container { gap: 12px; }
+    }
+    @media (max-width: 620px) {
+      .scroll-progress { top: 60px; }
+      .mobile-nav { top: 60px; padding-left: 16px; padding-right: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-copy, .hero-visual { animation: none; }
+      .mockup { transform: none; transition: none; }
+      .mockup.playing .playhead { animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .scroll-progress { transition: none; }
+    }
+
+    /* Final type scale: body copy should not fall below 12px on the page */
+    .hero-lead { max-width: 480px; font-size: 17px; }
+    .trust { font-size: 13px; }
+    .section-note { font-size: 13px; }
+    .feature { padding: 22px; }
+    .feature h3 { font-size: 16px; }
+    .feature p { font-size: 14px; line-height: 1.75; }
+    .feature small { font-size: 12px; line-height: 1.65; }
+    .specs { padding: 25px; }
+    .spec-group h4 { font-size: 13px; }
+    .spec-group ul { gap: 8px; }
+    .spec-group li { font-size: 12.5px; line-height: 1.7; }
+    .step { min-height: 205px; }
+    .step h3 { font-size: 23px; }
+    .step p { font-size: 14px; line-height: 1.8; }
+    .ai-copy { font-size: 14px; line-height: 1.85; }
+    .chip { font-size: 11px; }
+    .card-head { font-size: 11px; }
+    .card-head .status { font-size: 10px; }
+    .caption-demo { font-size: 12px; }
+    .caption-time { font-size: 10.5px; }
+    .desktop-copy { font-size: 14px; line-height: 1.85; }
+    .check { font-size: 13px; }
+    .download-note { font-size: 11px; }
+    .final-box p { font-size: 14px; }
+    .footer-row { font-size: 11px; }
+    .footer-brand b { font-size: 12.5px; }
+    @media (max-width: 900px) {
+      .mobile-nav a { font-size: 14px; }
+      .nav { font-size: 13px; }
+    }
+    @media (max-width: 620px) {
+      .hero-lead { font-size: 15px; }
+      .feature { padding: 19px; }
+      .feature p, .ai-copy, .desktop-copy { font-size: 14px; }
+      .feature small { font-size: 12px; }
+      .specs { padding: 19px; }
+      .spec-group li { font-size: 12.5px; }
+      .step { min-height: 158px; }
+      .step p { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 5h16M12 5v14M8 19h8"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="19" cy="16" r="3"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 6 9 6-9 6V6Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="brand-group">
+        <a class="brand" href="#top" aria-label="羽剪 yucut 首页">
+          <img class="brand-mark" src="assets/yucut-mark.webp" alt="羽剪 Logo">
+          <span class="brand-word"><strong>羽剪</strong><small>yucut</small></span>
+        </a>
+        <span class="version-pill">v0.1.8</span>
+      </div>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#features">功能</a>
+        <a href="#workflow">工作流</a>
+        <a href="#ai">本地 AI</a>
+        <a href="#desktop">桌面版</a>
+        <a href="#requirements">环境</a>
+        <a href="#changelog">更新</a>
+      </nav>
+      <button class="menu-btn" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="mobileNav">
+        <span></span><span></span><span></span>
+      </button>
+      <a class="btn btn-primary header-cta" href="https://github.com/hegagayar635-art/yucut/releases/download/v0.1.8/yucut_0.1.8_x64-setup.exe" download>
+        <svg class="icon"><use href="#i-download"/></svg>
+        下载
+      </a>
+    </div>
+  </header>
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="移动端导航">
+    <a href="#features">功能</a>
+    <a href="#workflow">工作流</a>
+    <a href="#ai">本地 AI</a>
+    <a href="#desktop">桌面版</a>
+    <a href="#requirements">运行环境</a>
+    <a href="#changelog">更新日志</a>
+    <a href="https://github.com/hegagayar635-art/yucut/releases/download/v0.1.8/yucut_0.1.8_x64-setup.exe" download>下载 Windows 版 · v0.1.8</a>
+  </nav>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="kicker">v0.1.8 · 本地 AI · 无需账号 · 免费使用</div>
+          <h1>轻一点，<br><em>剪得好。</em></h1>
+          <p class="hero-lead">一套轻量剪辑台。多轨、字幕、配音、封面与导出，打开就能开始。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/hegagayar635-art/yucut/releases/download/v0.1.8/yucut_0.1.8_x64-setup.exe" download>
+              <svg class="icon"><use href="#i-download"/></svg>
+              下载 Windows 版
+            </a>
+            <a class="btn btn-ghost" href="#features">
+              看看它能做什么
+              <svg class="icon"><use href="#i-arrow"/></svg>
+            </a>
+          </div>
+          <div class="trust">
+            <span><svg class="icon"><use href="#i-shield"/></svg>本地处理</span>
+            <span><svg class="icon"><use href="#i-check"/></svg>无需注册</span>
+            <span><svg class="icon"><use href="#i-layers"/></svg>多轨编辑</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="mockup">
+            <div class="mock-top">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <div class="mock-title"><img src="assets/yucut-mark.webp" alt="">羽剪 / 高光集锦</div>
+              <div class="mock-badge">PREVIEW</div>
+            </div>
+            <div class="mock-preview">
+              <div class="mock-grid"></div>
+              <div class="local-chip"><svg class="icon" style="width:9px;height:9px"><use href="#i-voice"/></svg>本地 AI 字幕</div>
+              <div class="mock-copy">
+                <div class="bar"></div>
+                <strong>你的高光<br>不需要复杂</strong>
+                <small>每一帧，都由你造</small>
+              </div>
+              <button class="play" type="button" aria-label="播放时间线演示" aria-pressed="false">
+                <svg class="icon icon-play" style="width:13px;height:13px"><use href="#i-play"/></svg>
+                <svg class="icon icon-pause" style="width:13px;height:13px"><use href="#i-pause"/></svg>
+              </button>
+              <div class="subtitle-line">这一球，直接把比赛打停了</div>
+            </div>
+            <div class="mock-bottom">
+              <div class="time-row"><span>00:04.6 / 00:13.8</span><b>顺序导出</b></div>
+              <div class="track">
+                <div class="clip c1"></div><div class="clip c2"></div><div class="clip c3"></div>
+                <span class="transition-dot"><svg class="icon"><use href="#i-layers"/></svg></span>
+                <div class="playhead"></div>
+              </div>
+              <div class="track">
+                <div class="clip t1"></div><div class="clip t2"></div><div class="clip t3"></div>
+              </div>
+              <div class="wave">
+                <i style="height:22%"></i><i style="height:40%"></i><i style="height:30%"></i><i style="height:58%"></i><i style="height:34%"></i><i style="height:72%"></i><i style="height:44%"></i><i style="height:64%"></i><i style="height:38%"></i><i style="height:78%"></i><i style="height:52%"></i><i style="height:42%"></i><i style="height:68%"></i><i style="height:30%"></i><i style="height:56%"></i><i style="height:36%"></i><i style="height:62%"></i><i style="height:46%"></i><i style="height:28%"></i><i style="height:50%"></i>
+              </div>
+            </div>
+          </div>
+          <div class="float-card float-a">
+            <svg class="icon"><use href="#i-type"/></svg>
+            字幕已生成 <span style="color:var(--accent);font-family:ui-monospace,monospace">12 条</span>
+          </div>
+          <div class="float-card float-b">
+            <span class="value">MP4 · MP3</span>
+            <span style="color:#647173;font-size:8px">音视频导出</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Built for the cut</div>
+            <h2>轻，但该有的都有。</h2>
+          </div>
+          <p class="section-note">去掉不必要的层级和设置，把时间留给内容本身。</p>
+        </div>
+        <div class="features">
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-type"/></svg></div>
+            <h3>本地 AI 字幕</h3>
+            <p>本地离线识别，中文、英文或自动检测；音频不上传云端。</p>
+            <small>字幕自动落在新文字轨，随时可改。</small>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></div>
+            <h3>多轨时间线</h3>
+            <p>视频、文字、音频分层编辑。拖拽、裁剪、框选、快捷键，都是顺手的位置。</p>
+            <small>一块时间线，够用就好。</small>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-scissors"/></svg></div>
+            <h3>8 种基础转场</h3>
+            <p>叠化、黑场、白场、推、滑动、线性擦除、圆形光圈、缩放，接缝处一键添加。</p>
+            <small>不堆特效，只把衔接做干净。</small>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-image"/></svg></div>
+            <h3>封面画布</h3>
+            <p>文字、矩形、圆形、三角、线条和图片图层，拖拽缩放直接排版。</p>
+            <small>封面不必再开第二个软件。</small>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-music"/></svg></div>
+            <h3>声音工作流</h3>
+            <p>视频音频分离、AI 配音、音频波形、淡入淡出和 MP3 导出。</p>
+            <small>画面和声音，各自可控。</small>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-zap"/></svg></div>
+            <h3>轻量快导出</h3>
+            <p>常见视频格式导入，快速导出视频；也能只导出 MP3。</p>
+            <small>少一点等待，多一点完成。</small>
+          </article>
+        </div>
+
+        <div class="specs">
+          <div class="specs-head">
+            <div>
+              <div class="eyebrow">Feature list</div>
+              <h3>功能特性</h3>
+            </div>
+            <span class="version-pill">v0.1.8</span>
+          </div>
+          <div class="spec-grid">
+            <div class="spec-group">
+              <h4>剪辑与时间线</h4>
+              <ul>
+                <li>多轨时间线：视频 / 文字 / 音频</li>
+                <li>裁剪、分割、拖拽、吸附</li>
+                <li>框选、复制粘贴、跨轨拖动</li>
+                <li>变速、撤销 / 重做</li>
+              </ul>
+            </div>
+            <div class="spec-group">
+              <h4>文字与字幕</h4>
+              <ul>
+                <li>字体、字号、颜色、描边、底色</li>
+                <li>自定义文字模板 / Logo 文字</li>
+                <li>本地 AI 字幕：中 / 英 / 自动</li>
+                <li>字幕独立成轨，可继续编辑</li>
+              </ul>
+            </div>
+            <div class="spec-group">
+              <h4>画面与声音</h4>
+              <ul>
+                <li>8 种基础转场</li>
+                <li>滤镜与强度</li>
+                <li>视频音频分离、AI 配音</li>
+                <li>波形、音量、淡入淡出</li>
+              </ul>
+            </div>
+            <div class="spec-group">
+              <h4>封面画布</h4>
+              <ul>
+                <li>当前帧 / 上传底图</li>
+                <li>文字、矩形、圆形、三角、线条</li>
+                <li>图片图层、拖拽与缩放</li>
+                <li>保存为项目封面</li>
+              </ul>
+            </div>
+            <div class="spec-group">
+              <h4>导出</h4>
+              <ul>
+                <li>MP4 视频导出</li>
+                <li>常见视频格式导入</li>
+                <li>MP3 音频导出</li>
+                <li>本地导出与速度选项</li>
+              </ul>
+            </div>
+            <div class="spec-group">
+              <h4>桌面与项目</h4>
+              <ul>
+                <li>Windows 桌面版</li>
+                <li>右键菜单与键盘快捷键</li>
+                <li>后台导出优化</li>
+                <li>自动保存、本地项目存储</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Three steps</div>
+            <h2>从素材到成片，少绕两步。</h2>
+          </div>
+        </div>
+        <div class="step-grid">
+          <div class="step">
+            <div class="step-num">01</div>
+            <h3>导入</h3>
+            <p>视频、图片、音乐拖进来。素材只落在本地。</p>
+            <svg class="icon step-arrow"><use href="#i-arrow"/></svg>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <h3>剪</h3>
+            <p>在时间线上裁、拼、加字、识别字幕；需要时再提取音频。</p>
+            <svg class="icon step-arrow"><use href="#i-arrow"/></svg>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <h3>出片</h3>
+            <p>做一张封面，导出 MP4 或 MP3，随时使用。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ai">
+      <div class="container">
+        <div class="ai-panel">
+          <div class="ai-layout">
+            <div>
+              <div class="eyebrow">Local AI</div>
+              <h2 class="ai-title">字幕，在本地长出来。</h2>
+              <p class="ai-copy">本地 AI 字幕模型随应用运行。选中片段，点一下识别字幕，中文、英文或自动检测；不需要把音频上传到任何服务器。</p>
+              <div class="chips">
+                <span class="chip">本地离线字幕</span>
+                <span class="chip">中文 / 英文 / 自动</span>
+                <span class="chip">零上传</span>
+              </div>
+            </div>
+            <div class="subtitle-card">
+              <div class="card-head"><span><svg class="icon" style="width:11px;height:11px;vertical-align:-2px"><use href="#i-type"/></svg> 识别字幕</span><span class="status">本地运行</span></div>
+              <div class="wave-big">
+                <i style="height:18%"></i><i style="height:32%"></i><i style="height:24%"></i><i style="height:46%"></i><i style="height:27%"></i><i style="height:58%"></i><i style="height:35%"></i><i style="height:51%"></i><i style="height:30%"></i><i style="height:62%"></i><i style="height:42%"></i><i style="height:34%"></i><i style="height:54%"></i><i style="height:24%"></i><i style="height:45%"></i><i style="height:29%"></i><i style="height:50%"></i><i style="height:37%"></i><i style="height:22%"></i><i style="height:40%"></i>
+              </div>
+              <div class="caption-demo">这一球直接把比赛打停了</div>
+              <div class="caption-time">00:00.0 — 00:02.3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="desktop">
+      <div class="container">
+        <div class="desktop-grid">
+          <div>
+            <div class="eyebrow">Windows desktop</div>
+            <h2 class="desktop-title">桌面版，更像编辑器。</h2>
+            <p class="desktop-copy">本地文件、快捷键、右键菜单和更稳的后台导出。安装包很轻，适合每天打开。</p>
+            <div class="checks">
+              <div class="check"><span><svg class="icon" style="width:12px;height:12px"><use href="#i-layers"/></svg></span>右键片段直接提取音频、复制、静音、删除</div>
+              <div class="check"><span><svg class="icon" style="width:12px;height:12px"><use href="#i-zap"/></svg></span>快捷键与桌面时间线操作</div>
+              <div class="check"><span><svg class="icon" style="width:12px;height:12px"><use href="#i-shield"/></svg></span>视频、音频、封面和项目都留在本机</div>
+            </div>
+            <div class="download-row">
+              <a class="btn btn-primary" href="https://github.com/hegagayar635-art/yucut/releases/download/v0.1.8/yucut_0.1.8_x64-setup.exe" download>
+                <svg class="icon"><use href="#i-download"/></svg>
+                下载 Windows 版
+              </a>
+              <span class="download-note">Windows x64 · v0.1.8 · 约 93MB</span>
+            </div>
+          </div>
+          <div class="desktop-visual">
+            <div class="mini-window">
+              <div class="mini-top">
+                <div class="mini-brand"><img src="assets/yucut-mark.webp" alt="">羽剪 / 项目</div>
+                <span>自动保存</span>
+              </div>
+              <div class="mini-preview">
+                <div class="bar"></div>
+                <strong>每一帧，都由你造</strong>
+                <small>yucut · 轻量视频工作台</small>
+              </div>
+              <div class="mini-tracks">
+                <div class="track"><div class="clip c1"></div><div class="clip c2"></div><div class="clip c3"></div></div>
+                <div class="wave" style="height:13px"><i style="height:30%"></i><i style="height:52%"></i><i style="height:36%"></i><i style="height:68%"></i><i style="height:44%"></i><i style="height:58%"></i><i style="height:30%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:38%"></i><i style="height:70%"></i><i style="height:42%"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="requirements">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Requirements</div>
+            <h2>跑起来，<br>需要这些。</h2>
+          </div>
+          <p class="section-note">桌面版目前只提供 Windows 64 位安装包；安装与运行都不需要管理员权限。</p>
+        </div>
+        <div class="features">
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-monitor"/></svg></div>
+            <h3>Windows 64 位</h3>
+            <p>Windows 10（建议 21H2 及以上）或 Windows 11，x64。暂不支持 macOS、Linux 与 32 位系统。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
+            <h3>网页运行组件</h3>
+            <p>需要 Microsoft Edge WebView2 Runtime。Windows 11 通常已内置；较老的 Windows 10 可能需要在安装时联网补齐。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-zap"/></svg></div>
+            <h3>处理器与内存</h3>
+            <p>双核 CPU、4GB 内存可以运行；建议 8GB 及以上。支持硬件编码的显卡能明显加快长视频导出，没有独显也能用软件编码完成。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-download"/></svg></div>
+            <h3>磁盘空间</h3>
+            <p>安装包约 93MB，安装后约 300MB。导入素材与原生导出会在本机生成缓存，建议预留 5GB 以上，素材较多时留出与素材总量相当的空间。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></div>
+            <h3>显示与窗口</h3>
+            <p>窗口最小 1180×720；建议 1440×900 及以上分辨率，时间线与属性面板会更舒展。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon"><use href="#i-check"/></svg></div>
+            <h3>权限与联网</h3>
+            <p>当前用户安装，无需管理员权限。编辑、字幕识别与导出都在本机完成，不上传素材；只有首次补齐运行组件时需要联网。</p>
+          </article>
+        </div>
+        <div class="req-note">
+          <b>首次安装提示：</b>安装包目前未做商业代码签名，Windows SmartScreen 可能显示“未知发布者”；选择「更多信息 → 仍要运行」即可。安装完成后项目、素材和导出文件都保存在本机。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="changelog">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Changelog</div>
+            <h2>每次更新，<br>都更顺手。</h2>
+          </div>
+          <p class="section-note">最近几个版本集中在导出速度、字幕批量编辑和时间线手感。</p>
+        </div>
+        <div class="changelog-list">
+          <article class="change-card is-latest">
+            <div class="change-meta">
+              <span class="change-version">v0.1.8</span>
+              <span class="change-tag">最新</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>时间线插入式排序</h3>
+              <ul>
+                <li>片段拖到前面时按插入方式重排，后续片段自动顺延，不再互相覆盖</li>
+                <li>跨轨道拖放同样生效；文字轨道保留自由叠放</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.7</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>封面元素转角即可旋转</h3>
+              <ul>
+                <li>四角外侧新增旋转点，拖动即可 360° 旋转，按住 Shift 每 15° 吸附</li>
+                <li>四角方形点继续用于缩放，顶部旋转点保留</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.6</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>字幕批量编辑更好找</h3>
+              <ul>
+                <li>时间线工具栏新增「字幕」按钮，并显示当前字幕条数</li>
+                <li>文字轨道左侧新增字幕图标，一键打开批量编辑</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.5</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>导出面板精简</h3>
+              <ul>
+                <li>移除测试用的临时参数，只保留引擎、分辨率、帧率与质量</li>
+                <li>原生极速与兼容模式都保留，不需要时无需关心底层差异</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.4</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>原生导出，速度提升一个量级</h3>
+              <ul>
+                <li>新增原生导出引擎，1 分钟 60 帧项目从约 95 秒降到十几秒</li>
+                <li>字幕、封面与编辑器里看到的画面保持一致</li>
+                <li>安装包开始内置本地导出组件，体积约 93MB</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.3</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>字幕批量编辑</h3>
+              <ul>
+                <li>新增字幕弹窗：筛选、查找替换、定位播放头、逐条修改</li>
+                <li>优化 60 帧导出路径，长视频更稳定</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.2</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>导出与时间线细节修复</h3>
+              <ul>
+                <li>封面正式写入视频首帧；空音轨、空文字轨不再参与导出</li>
+                <li>清理时间线底部滚动条；导出后可直接定位文件或调用系统播放器</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.1</span>
+              <span class="change-date">2026.11.30</span>
+            </div>
+            <div class="change-body">
+              <h3>品牌升级</h3>
+              <ul>
+                <li>品牌升级为羽剪 yucut，应用图标与界面标识更新</li>
+              </ul>
+            </div>
+          </article>
+          <article class="change-card">
+            <div class="change-meta">
+              <span class="change-version">v0.1.0</span>
+              <span class="change-date">2026.11.27</span>
+            </div>
+            <div class="change-body">
+              <h3>首个公开版本</h3>
+              <ul>
+                <li>多轨剪辑、字幕与配音、封面编辑、MP4 / MP3 导出</li>
+                <li>右键素材可识别字幕、提取音频、复制、静音或删除</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="container">
+        <div class="final-box">
+          <div class="eyebrow">Make something</div>
+          <h2>下一支，轻一点。</h2>
+          <p>不用先学一套复杂流程。导入素材，剪出你要的那几秒。</p>
+          <a class="btn btn-primary" href="https://github.com/hegagayar635-art/yucut/releases/download/v0.1.8/yucut_0.1.8_x64-setup.exe" download>
+            <svg class="icon"><use href="#i-download"/></svg>
+            下载羽剪
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div class="footer-brand">
+        <img src="assets/yucut-mark.webp" alt="羽剪 Logo">
+        <b>羽剪 yucut</b>
+        <span>轻一点，剪得好</span>
+        <span class="version-pill">v0.1.8</span>
+      </div>
+      <div class="footer-links">
+        <a href="#features">功能</a>
+        <a href="#ai">本地 AI</a>
+        <a href="#desktop">桌面版</a>
+        <a href="#requirements">运行环境</a>
+        <a href="#changelog">更新日志</a>
+        <span>© 2026 yucut · v0.1.8</span>
+      </div>
+    </div>
+  </footer>
+<script>
+/* site interactions */
+(() => {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const header = document.querySelector(".site-header");
+  const progress = document.querySelector(".scroll-progress");
+  const sections = Array.from(document.querySelectorAll("section[id]"));
+  const navLinks = Array.from(document.querySelectorAll('.nav a[href^="#"], .mobile-nav a[href^="#"]'));
+  const menuBtn = document.querySelector(".menu-btn");
+  const mobileNav = document.getElementById("mobileNav");
+  let frame = 0;
+
+  const closeMenu = () => {
+    mobileNav.classList.remove("open");
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.setAttribute("aria-label", "打开导航");
+  };
+
+  const onScroll = () => {
+    frame = 0;
+    const y = window.scrollY || 0;
+    header.classList.toggle("is-scrolled", y > 12);
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0) + ")";
+    let current = "";
+    const probe = y + 150;
+    for (const section of sections) {
+      if (section.offsetTop <= probe) current = section.id;
+    }
+    navLinks.forEach((link) => {
+      link.classList.toggle("active", link.getAttribute("href") === "#" + current);
+    });
+  };
+
+  const queueScroll = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(onScroll);
+  };
+  window.addEventListener("scroll", queueScroll, { passive: true });
+  window.addEventListener("resize", queueScroll);
+  onScroll();
+
+  menuBtn.addEventListener("click", () => {
+    const open = !mobileNav.classList.contains("open");
+    mobileNav.classList.toggle("open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", open ? "关闭导航" : "打开导航");
+  });
+  mobileNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenu();
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900) closeMenu();
+  });
+
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    const targets = Array.from(
+      document.querySelectorAll(".section-head, .feature, .specs, .step, .ai-panel, .desktop-copy, .desktop-visual, .change-card, .final-box")
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("in-view");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+    );
+    targets.forEach((element, index) => {
+      if (element.getBoundingClientRect().top <= window.innerHeight * 0.88) {
+        element.classList.add("in-view");
+        return;
+      }
+      element.classList.add("reveal");
+      element.style.setProperty("--delay", (index % 6) * 45 + "ms");
+      observer.observe(element);
+    });
+  }
+
+  const visual = document.querySelector(".hero-visual");
+  const mockup = document.querySelector(".mockup");
+  if (!reduceMotion && visual && mockup && window.matchMedia("(pointer: fine)").matches) {
+    visual.addEventListener("pointermove", (event) => {
+      const rect = visual.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+      const y = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+      mockup.style.setProperty("--ry", (x * 4.2).toFixed(2) + "deg");
+      mockup.style.setProperty("--rx", (-y * 4.2).toFixed(2) + "deg");
+    });
+    visual.addEventListener("pointerleave", () => {
+      mockup.style.setProperty("--ry", "0deg");
+      mockup.style.setProperty("--rx", "0deg");
+    });
+  }
+
+  const play = document.querySelector(".play");
+  if (play && mockup) {
+    play.addEventListener("click", () => {
+      const playing = mockup.classList.toggle("playing");
+      play.setAttribute("aria-pressed", String(playing));
+      play.setAttribute("aria-label", playing ? "暂停时间线演示" : "播放时间线演示");
+    });
+  }
+})();
+</script>
+</body>
+</html>

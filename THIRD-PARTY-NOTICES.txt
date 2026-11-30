@@ -1,0 +1,13 @@
+MP3 encoding
+- @breezystack/lamejs 1.2.7
+- License: LGPL-3.0
+- https://github.com/shijinyu/lamejs
+- Full license: licenses/lamejs.txt
+
+The app loads lamejs only when exporting MP3.
+
+Native video export
+- FFmpeg 9.1 essentials build (static, GPL-enabled) by www.gyan.dev
+- License: GPL-3.0 (build enables GPL components)
+- https://ffmpeg.org / https://www.gyan.dev/ffmpeg/builds/
+- FFmpeg runs as a separate bundled process for native decode/encode.
