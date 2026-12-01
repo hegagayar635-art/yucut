@@ -7,9 +7,9 @@
 ## 下载
 
 - 最新版本：[GitHub Releases](https://github.com/hegagayar635-art/yucut/releases)
-- v0.1.10 安装包：[yucut_0.1.10_x64-setup.exe](https://github.com/hegagayar635-art/yucut/releases/download/v0.1.10/yucut_0.1.10_x64-setup.exe)
-- 安装包大小：115.02 MiB（120,614,800 字节）
-- SHA-256：`6597e58e90af5df704b43dd0c82bae71a596657d9fe350b00f917d750d6f6f10`
+- v0.1.11 安装包：[yucut_0.1.11_x64-setup.exe](https://github.com/hegagayar635-art/yucut/releases/download/v0.1.11/yucut_0.1.11_x64-setup.exe)
+- 安装包大小：115.04 MiB（120,623,563 字节）
+- SHA-256：`9373a8b22c79b02ab34eb6cffe2475c27b39f8abec774efb0fa09582398816e3`
 
 ## 官网
 
@@ -25,7 +25,7 @@ GitHub Pages：<https://hegagayar635-art.github.io/yucut/>
 
 安装包未做商业代码签名，Windows SmartScreen 可能提示“未知发布者”，选择「更多信息 → 仍要运行」即可。
 
-配音服务已内置，安装后无需运行任何命令；首次打开配音面板会自动启动本地服务。配音为在线合成，需要联网。
+安装时自动创建带应用图标的桌面快捷方式；配音服务已内置，首次打开配音面板会自动启动。配音为在线合成，需要联网。
 
 ## 更新日志
 
