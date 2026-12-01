@@ -11,3 +11,16 @@ Native video export
 - License: GPL-3.0 (build enables GPL components)
 - https://ffmpeg.org / https://www.gyan.dev/ffmpeg/builds/
 - FFmpeg runs as a separate bundled process for native decode/encode.
+
+Local speech runtime
+- Node.js 24.17.0
+- License: MIT
+- https://nodejs.org/
+- Full license: licenses/node.txt
+- The app starts the bundled Node runtime only for the local speech gateway.
+
+Speech synthesis client
+- msedge-tts 2.1.1
+- License: MIT
+- https://github.com/MahmoudAshraf97/msedge-tts
+- Full license: licenses/msedge-tts.txt

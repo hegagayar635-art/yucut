@@ -1,1 +1,1 @@
-edba36396737d9811eda07cd060e2a9ae9845e4372f00b1f3daa2335ddec787e *yucut_0.1.8_x64-setup.exe
+ffcc252a5826ca25abd39b533ab1f53544b30aa65b6e8d0d62e92197ed73c308 *yucut_0.1.9_x64-setup.exe
