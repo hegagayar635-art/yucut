@@ -7,9 +7,9 @@
 ## 下载
 
 - 最新版本：[GitHub Releases](https://github.com/hegagayar635-art/yucut/releases)
-- v0.1.9 安装包：[yucut_0.1.9_x64-setup.exe](https://github.com/hegagayar635-art/yucut/releases/download/v0.1.9/yucut_0.1.9_x64-setup.exe)
-- 安装包大小：115.03 MiB（120,619,739 字节）
-- SHA-256：`ffcc252a5826ca25abd39b533ab1f53544b30aa65b6e8d0d62e92197ed73c308`
+- v0.1.10 安装包：[yucut_0.1.10_x64-setup.exe](https://github.com/hegagayar635-art/yucut/releases/download/v0.1.10/yucut_0.1.10_x64-setup.exe)
+- 安装包大小：115.02 MiB（120,614,800 字节）
+- SHA-256：`6597e58e90af5df704b43dd0c82bae71a596657d9fe350b00f917d750d6f6f10`
 
 ## 官网
 
